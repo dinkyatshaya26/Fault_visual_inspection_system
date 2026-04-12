@@ -450,12 +450,12 @@ const char UI_PAGE[] PROGMEM = R"rawhtml(
     <div class="card">
       <div class="card-header">Controls</div>
       <div class="card-body">
-        <a href="/capture" class="btn btn-ref" id="btn-ref" onclick="return triggerAction('/capture','btn-ref','btn-test')">
+        <button class="btn btn-ref" id="btn-ref" onclick="triggerAction('/capture','btn-ref','btn-test')">
           &#8857; Capture Reference
-        </a>
-        <a href="/test" class="btn btn-test" id="btn-test" onclick="return triggerAction('/test','btn-ref','btn-test')">
+        </button>
+        <button class="btn btn-test" id="btn-test" onclick="triggerAction('/test','btn-ref','btn-test')">
           &#9654; Run Test
-        </a>
+        </button>
       </div>
     </div>
 
@@ -545,6 +545,13 @@ function pollStatus() {
       const pct     = Math.min(100, Math.round(diff / MAX_DIFF * 100));
       const barFill = document.getElementById('diff-bar');
       const barPct  = document.getElementById('diff-pct');
+      const btns = ['btn-ref', 'btn-test'];
+      btns.forEach(id => {
+        const b = document.getElementById(id);
+        if (!b) return;
+        b.disabled = !!d.busy;
+        b.style.opacity = d.busy ? '0.5' : '';
+      });
 
       // Verdict display
       document.getElementById('diff-count').textContent = diff;
@@ -580,7 +587,11 @@ function pollStatus() {
         el.className   = 'verdict idle';
       }
     })
-    .catch(() => {});
+    .catch(() => {
+      document.getElementById('log-inline').textContent = 'Connection lost...';
+      document.getElementById('verdict').textContent = 'OFFLINE';
+      document.getElementById('verdict').className = 'verdict fail';
+    });
 }
 
 // ---- Image refresh ----
@@ -619,28 +630,14 @@ function refreshImages() {
 
 // ---- Action buttons ----
 function triggerAction(url, ...btnIds) {
-  // Disable buttons briefly to prevent double-click
   btnIds.forEach(id => {
     const b = document.getElementById(id);
-    if (b) b.style.opacity = '0.5';
+    if (b) { b.disabled = true; b.style.opacity = '0.5'; }
   });
-
-  fetch(url)
-    .then(() => {
-      addLog(url === '/capture' ? 'Reference capture triggered' : 'Test run triggered');
-      // Re-enable after 3 seconds (time for ESP to process)
-      setTimeout(() => {
-        btnIds.forEach(id => {
-          const b = document.getElementById(id);
-          if (b) b.style.opacity = '';
-        });
-        refreshImages();
-        pollStatus();
-      }, 3000);
-    })
-    .catch(() => {});
-
-  return false; // prevent default navigation
+  fetch(url).then(() => {
+    addLog(url === '/capture' ? 'Reference capture triggered' : 'Test run triggered');
+  }).catch(() => addLog('Request failed — check connection'));
+  return false;
 }
 
 // ---- Start polling ----

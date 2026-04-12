@@ -66,17 +66,31 @@ static void handle_diff_image()
     server.send(404, "text/plain", "No diff image");
 }
 
+static String jsonEscape(const String &s) {
+  String out;
+  out.reserve(s.length() + 8);
+  for (size_t i = 0; i < s.length(); i++) {
+    char c = s[i];
+    if (c == '\\' || c == '"') out += '\\';
+    out += c;
+  }
+  return out;
+}
+
 // ---- Route: GET /status (JSON, polled by UI every ~1.8s) ----
 static void handle_status()
 {
   // Simple JSON — no external library needed
   String json = "{";
-  json += "\"result\":\"" + state.latest_result + "\",";
-  json += "\"log\":\""    + state.log_message   + "\",";
-  json += "\"upload\":\"" + state.upload_status + "\",";
-  json += "\"event_url\":\"" + state.last_event_url + "\",";
+  json += "\"result\":\""    + jsonEscape(state.latest_result)   + "\",";
+  json += "\"log\":\""       + jsonEscape(state.log_message)     + "\",";
+  json += "\"upload\":\""    + jsonEscape(state.upload_status)   + "\",";
+  json += "\"event_url\":\"" + jsonEscape(state.last_event_url)  + "\",";
   json += "\"diff\":"     + String(state.last_diff) + ",";
   json += "\"ref_ready\":" + String(state.reference_ready ? "true" : "false");
+  json += "\"busy\":"      + String(state.busy ? "true" : "false") + ",";
+  json += "\"threshold\":" + String(CHANGE_COUNT_THRESHOLD) + ",";
+  json += "\"max_diff\":"  + String(ROI_SIZE * ROI_SIZE);
   json += "}";
 
   server.sendHeader("Access-Control-Allow-Origin", "*");

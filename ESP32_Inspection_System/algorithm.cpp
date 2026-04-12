@@ -180,6 +180,7 @@ static void createDiffHighlightImage(uint8_t *ref, uint8_t *test)
 // ============================================================
 void captureReference()
 {
+  state.busy = true;
   Serial.println("[ALG] Capture reference started");
 
   state.log_message   = "Capturing reference...";
@@ -220,6 +221,7 @@ void captureReference()
   state.log_message     = "Reference stored — run test now";
 
   Serial.println("[ALG] Reference capture complete");
+  state.busy = false;
 }
 
 // ============================================================
@@ -227,6 +229,7 @@ void captureReference()
 // ============================================================
 void runTest()
 {
+  state.busy = true;
   Serial.println("[ALG] Test started");
 
   if (!state.reference_ready) {
@@ -270,4 +273,6 @@ void runTest()
     state.upload_status = "Cloud upload idle";
     state.last_event_url = "";
   }
+
+  state.busy = false;
 }

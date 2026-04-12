@@ -14,6 +14,7 @@ struct SystemState {
 
   // Flags
   bool reference_ready = false;
+  bool busy = false;
 
   // Results (shown in UI)
   String latest_result = "Waiting...";
