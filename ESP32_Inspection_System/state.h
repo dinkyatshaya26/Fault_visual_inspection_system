@@ -18,6 +18,8 @@ struct SystemState {
   // Results (shown in UI)
   String latest_result = "Waiting...";
   String log_message   = "System ready";
+  String upload_status = "Cloud upload idle";
+  String last_event_url = "";
   int    last_diff     = 0;
 
   // JPEG image buffers for UI display
@@ -26,6 +28,9 @@ struct SystemState {
 
   uint8_t *test_jpg = nullptr;
   size_t   test_len = 0;
+
+  uint8_t *diff_jpg = nullptr;
+  size_t   diff_len = 0;
 };
 
 // One global instance, declared in state.cpp, externed everywhere

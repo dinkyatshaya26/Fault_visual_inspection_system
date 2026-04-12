@@ -3,7 +3,7 @@
 //  Camera hardware init for AI-Thinker ESP32-CAM board.
 //  Pin map is board-specific — do not change unless swapping boards.
 // ============================================================
-
+#include <Arduino.h>
 #include "camera_module.h"
 #include "config.h"
 

@@ -7,6 +7,7 @@
 #include "config.h"
 #include "camera_module.h"
 #include "algorithm.h"
+#include "upload_module.h"
 #include "web_server_module.h"
 #include "state.h"
 

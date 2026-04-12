@@ -1,0 +1,5 @@
+cloud-backend/data/
+cloud-backend/.env
+cloud-backend/node_modules/
+cloud-backend/node-err.log
+cloud-backend/node-out.log

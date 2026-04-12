@@ -14,8 +14,10 @@
 #include "algorithm.h"
 #include "camera_module.h"
 #include "state.h"
+#include "upload_module.h"
 #include "config.h"
 #include <Arduino.h>
+#include "img_converters.h"
 #include <string.h>
 #include <stdlib.h>
 
@@ -100,6 +102,80 @@ int compareROI(uint8_t *ref, uint8_t *test)
 }
 
 // ============================================================
+//  createDiffHighlightImage - render test ROI + red defect box
+// ============================================================
+static void createDiffHighlightImage(uint8_t *ref, uint8_t *test)
+{
+  const int roi_pixels = ROI_SIZE * ROI_SIZE;
+  bool has_defect = false;
+  int min_x = ROI_SIZE;
+  int min_y = ROI_SIZE;
+  int max_x = -1;
+  int max_y = -1;
+
+  for (int y = 0; y < ROI_SIZE; y++) {
+    for (int x = 0; x < ROI_SIZE; x++) {
+      const int idx = y * ROI_SIZE + x;
+      if (abs((int)ref[idx] - (int)test[idx]) > PIXEL_DIFF_THRESHOLD) {
+        has_defect = true;
+        if (x < min_x) min_x = x;
+        if (y < min_y) min_y = y;
+        if (x > max_x) max_x = x;
+        if (y > max_y) max_y = y;
+      }
+    }
+  }
+
+  uint8_t *rgb = (uint8_t*)malloc(roi_pixels * 3);
+  if (!rgb) {
+    Serial.println("[ALG] Failed to allocate diff highlight buffer");
+    return;
+  }
+
+  for (int i = 0; i < roi_pixels; i++) {
+    const uint8_t gray = test[i];
+    rgb[i * 3 + 0] = gray;
+    rgb[i * 3 + 1] = gray;
+    rgb[i * 3 + 2] = gray;
+  }
+
+  if (has_defect) {
+    min_x = max(0, min_x - 2);
+    min_y = max(0, min_y - 2);
+    max_x = min(ROI_SIZE - 1, max_x + 2);
+    max_y = min(ROI_SIZE - 1, max_y + 2);
+
+    for (int y = min_y; y <= max_y; y++) {
+      for (int x = min_x; x <= max_x; x++) {
+        const bool border =
+          (x - min_x < 2) || (max_x - x < 2) ||
+          (y - min_y < 2) || (max_y - y < 2);
+
+        if (!border) continue;
+
+        const int idx = (y * ROI_SIZE + x) * 3;
+        rgb[idx + 0] = 255;
+        rgb[idx + 1] = 0;
+        rgb[idx + 2] = 0;
+      }
+    }
+  }
+
+  if (state.diff_jpg) {
+    free(state.diff_jpg);
+    state.diff_jpg = nullptr;
+    state.diff_len = 0;
+  }
+
+  if (!fmt2jpg(rgb, roi_pixels * 3, ROI_SIZE, ROI_SIZE, PIXFORMAT_RGB888, 80,
+               &state.diff_jpg, &state.diff_len)) {
+    Serial.println("[ALG] Failed to encode diff highlight image");
+  }
+
+  free(rgb);
+}
+
+// ============================================================
 //  captureReference — average REF_FRAMES into reference_roi
 // ============================================================
 void captureReference()
@@ -108,6 +184,8 @@ void captureReference()
 
   state.log_message   = "Capturing reference...";
   state.latest_result = "Processing...";
+  state.upload_status = "Cloud upload idle";
+  state.last_event_url = "";
 
   for (int k = 0; k < REF_FRAMES; k++) {
     camera_fb_t *fb = camera_capture();
@@ -178,14 +256,18 @@ void runTest()
 
   int diff = compareROI(state.reference_roi, state.temp_roi);
   state.last_diff = diff;
+  createDiffHighlightImage(state.reference_roi, state.temp_roi);
 
   Serial.printf("[ALG] Diff count: %d (threshold: %d)\n", diff, CHANGE_COUNT_THRESHOLD);
 
   if (diff > CHANGE_COUNT_THRESHOLD) {
     state.latest_result = "DEFECT DETECTED";
     state.log_message   = "Hole missing / surface mismatch";
+    uploadDefectEvent();
   } else {
     state.latest_result = "OK";
     state.log_message   = "No defect found";
+    state.upload_status = "Cloud upload idle";
+    state.last_event_url = "";
   }
 }

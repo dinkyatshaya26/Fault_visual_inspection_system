@@ -142,7 +142,7 @@ const char UI_PAGE[] PROGMEM = R"rawhtml(
   /* ---- Images panel ---- */
   .images-panel {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 12px;
     align-content: start;
   }
@@ -290,6 +290,23 @@ const char UI_PAGE[] PROGMEM = R"rawhtml(
   .log-line:last-child { color: var(--text); }
   .log-time { color: #3a5a7a; margin-right: 6px; }
 
+  .cloud-status {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text);
+    line-height: 1.6;
+    word-break: break-word;
+  }
+
+  .cloud-label {
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
   /* ---- Params table ---- */
   .param-row {
     display: flex;
@@ -318,6 +335,18 @@ const char UI_PAGE[] PROGMEM = R"rawhtml(
   @keyframes pulse {
     0%, 100% { opacity: 1; }
     50%       { opacity: 0.3; }
+  }
+
+  @media (max-width: 1180px) {
+    .main {
+      grid-template-columns: 1fr;
+      grid-template-rows: auto auto auto;
+      height: auto;
+    }
+
+    .images-panel {
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    }
   }
 
   /* ---- Scrollbar ---- */
@@ -401,6 +430,17 @@ const char UI_PAGE[] PROGMEM = R"rawhtml(
       </div>
     </div>
 
+    <!-- Defect highlight image -->
+    <div class="img-card">
+      <div class="img-card-header">
+        <span class="img-card-title">Defect Highlight</span>
+        <span class="img-badge test">ROI BOX</span>
+      </div>
+      <div class="img-wrap" id="diff-wrap">
+        <div class="img-placeholder">No defect map yet<br><small>Run Test to highlight changes</small></div>
+      </div>
+    </div>
+
   </div>
 
   <!-- ===== SIDEBAR ===== -->
@@ -457,6 +497,13 @@ const char UI_PAGE[] PROGMEM = R"rawhtml(
         <div class="log-box" id="log-box">
           <div class="log-line"><span class="log-time">--:--:--</span>System ready</div>
         </div>
+        <div class="cloud-status">
+          <div><span class="cloud-label">Cloud</span> <span id="cloud-status-text">Cloud upload idle</span></div>
+          <div id="cloud-link-row" style="display:none">
+            <span class="cloud-label">Event</span>
+            <a id="cloud-link" href="#" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">Open stored event</a>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -473,6 +520,7 @@ const IMG_MS     = 2000;    // image refresh interval (ms)
 // ---- State ----
 let refLoaded  = false;
 let testLoaded = false;
+let diffLoaded = false;
 
 // ---- Logging ----
 function addLog(msg) {
@@ -501,8 +549,19 @@ function pollStatus() {
       // Verdict display
       document.getElementById('diff-count').textContent = diff;
       document.getElementById('log-inline').textContent = d.log || '';
+      document.getElementById('cloud-status-text').textContent = d.upload || 'Cloud upload idle';
       barFill.style.width = pct + '%';
       barPct.textContent  = pct + '%';
+
+      const cloudRow = document.getElementById('cloud-link-row');
+      const cloudLink = document.getElementById('cloud-link');
+      if (d.event_url) {
+        cloudLink.href = d.event_url;
+        cloudRow.style.display = 'block';
+      } else {
+        cloudLink.href = '#';
+        cloudRow.style.display = 'none';
+      }
 
       if (raw.includes('DEFECT')) {
         el.textContent = 'DEFECT DETECTED';
@@ -547,6 +606,15 @@ function refreshImages() {
     wrap.appendChild(testImg);
   };
   testImg.src = '/test.jpg?t=' + ts;
+
+  const diffImg = new Image();
+  diffImg.onload = () => {
+    if (!diffLoaded) { addLog('Defect highlight image loaded'); diffLoaded = true; }
+    const wrap = document.getElementById('diff-wrap');
+    wrap.innerHTML = '';
+    wrap.appendChild(diffImg);
+  };
+  diffImg.src = '/diff.jpg?t=' + ts;
 }
 
 // ---- Action buttons ----

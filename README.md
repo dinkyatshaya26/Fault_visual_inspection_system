@@ -105,7 +105,112 @@ The algorithm is completely isolated — no other file needs to change.
 | `/test` | GET | Trigger defect test |
 | `/ref.jpg` | GET | Last reference JPEG |
 | `/test.jpg` | GET | Last test JPEG |
+| `/diff.jpg` | GET | Last defect-highlight ROI image |
 | `/status` | GET | JSON: result, log, diff count, ref_ready |
+
+---
+
+## Cloud Defect Storage (Supabase)
+
+This repo now includes a tiny Node backend in `cloud-backend/server.js` that stores defect events in **Supabase Storage**.
+
+The backend keeps:
+
+- uploaded images in the bucket
+- a small JSON event manifest in the same bucket
+
+### What it does
+
+- ESP32 still performs inspection locally
+- If result is `DEFECT DETECTED`, the ESP32:
+  - creates a defect event on the backend
+  - uploads the test image
+  - uploads the defect-highlight image
+  - marks the event as complete
+- The backend stores both images in Supabase and serves a simple history page
+
+### Step 1: Configure backend environment variables
+
+Copy `cloud-backend/.env.example` to `cloud-backend/.env` and fill in:
+
+```env
+PORT=8080
+HOST=0.0.0.0
+PUBLIC_BASE_URL=http://localhost:8080
+SUPABASE_URL=https://YOUR_PROJECT.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=YOUR_SERVICE_ROLE_KEY
+SUPABASE_STORAGE_BUCKET=defect-images
+```
+
+Notes:
+
+- `SUPABASE_URL` comes from your Supabase project settings
+- `SUPABASE_SERVICE_ROLE_KEY` comes from your Supabase API keys
+- keep the service role key **only on the backend**, never in ESP32 firmware
+- the backend will create the storage bucket automatically if it does not exist
+
+### Step 2: Install and run the backend
+
+```powershell
+cd cloud-backend
+npm install
+npm start
+```
+
+Default local address:
+
+```text
+http://localhost:8080
+```
+
+For ESP32 testing on the same WiFi, use your computer's LAN IP, for example:
+
+```text
+http://192.168.1.5:8080
+```
+
+### Step 3: Point the ESP32 to the backend
+
+Edit `ESP32_Inspection_System/config.h`:
+
+```cpp
+#define DEVICE_ID         "esp32-cam-01"
+#define CLOUD_UPLOAD_URL  "http://192.168.1.5:8080"
+#define ENABLE_CLOUD_UPLOAD true
+```
+
+If you later deploy the backend publicly, replace that URL with the public backend URL.
+
+### Step 4: Flash and test
+
+1. Start the backend
+2. Flash the ESP32 sketch
+3. Capture reference
+4. Run a defective sample
+5. When a defect is detected, the ESP32 uploads:
+   - test image
+   - defect-highlight image
+
+### Step 5: View events from anywhere
+
+Open the backend root URL in a browser:
+
+```text
+http://192.168.1.5:8080/
+```
+
+That page reads the latest events from Supabase and displays both stored images.
+
+### Backend API
+
+| Endpoint | Method | Description |
+|---|---|---|
+| `/api/events/start` | POST | Create a new defect event in the cloud manifest |
+| `/api/events/:id/test.jpg` | POST | Upload failing sample image to Supabase Storage |
+| `/api/events/:id/diff.jpg` | POST | Upload defect-highlight image to Supabase Storage |
+| `/api/events/:id/complete` | POST | Mark event complete in the cloud manifest |
+| `/api/events` | GET | List stored events from Supabase Storage manifest |
+| `/events/:id` | GET | View one event as JSON |
 
 ---
 

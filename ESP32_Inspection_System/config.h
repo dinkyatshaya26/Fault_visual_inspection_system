@@ -28,3 +28,10 @@
 
 // ----- Web server -----
 #define SERVER_PORT 80
+
+// ----- Defect upload backend -----
+// Example: "http://192.168.1.50:8080" for local testing,
+// or your public cloud URL later.
+#define DEVICE_ID         "esp32-cam-01"
+#define CLOUD_UPLOAD_URL  "http://192.168.1.5:8080"
+#define ENABLE_CLOUD_UPLOAD true

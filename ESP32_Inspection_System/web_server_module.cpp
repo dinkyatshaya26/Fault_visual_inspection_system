@@ -57,6 +57,15 @@ static void handle_test_image()
     server.send(404, "text/plain", "No test image");
 }
 
+// ---- Route: GET /diff.jpg ----
+static void handle_diff_image()
+{
+  if (state.diff_jpg && state.diff_len > 0)
+    server.send_P(200, "image/jpeg", (const char*)state.diff_jpg, state.diff_len);
+  else
+    server.send(404, "text/plain", "No diff image");
+}
+
 // ---- Route: GET /status (JSON, polled by UI every ~1.8s) ----
 static void handle_status()
 {
@@ -64,6 +73,8 @@ static void handle_status()
   String json = "{";
   json += "\"result\":\"" + state.latest_result + "\",";
   json += "\"log\":\""    + state.log_message   + "\",";
+  json += "\"upload\":\"" + state.upload_status + "\",";
+  json += "\"event_url\":\"" + state.last_event_url + "\",";
   json += "\"diff\":"     + String(state.last_diff) + ",";
   json += "\"ref_ready\":" + String(state.reference_ready ? "true" : "false");
   json += "}";
@@ -100,6 +111,7 @@ void wifi_and_server_init()
   server.on("/test",      handle_test);
   server.on("/ref.jpg",   handle_ref_image);
   server.on("/test.jpg",  handle_test_image);
+  server.on("/diff.jpg",  handle_diff_image);
   server.on("/status",    handle_status);
 
   server.begin();
