@@ -235,6 +235,7 @@ void runTest()
   if (!state.reference_ready) {
     state.latest_result = "Capture reference first!";
     state.log_message   = "No reference stored";
+    state.busy = false;
     return;
   }
 
@@ -245,6 +246,7 @@ void runTest()
   if (!fb) {
     state.latest_result = "Capture failed";
     state.log_message   = "Camera error";
+    state.busy = false;
     return;
   }
 

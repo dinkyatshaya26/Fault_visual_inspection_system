@@ -66,7 +66,8 @@ static void handle_diff_image()
     server.send(404, "text/plain", "No diff image");
 }
 
-static String jsonEscape(const String &s) {
+static String jsonEsc(const String &s)
+{
   String out;
   out.reserve(s.length() + 8);
   for (size_t i = 0; i < s.length(); i++) {
@@ -80,17 +81,16 @@ static String jsonEscape(const String &s) {
 // ---- Route: GET /status (JSON, polled by UI every ~1.8s) ----
 static void handle_status()
 {
-  // Simple JSON — no external library needed
   String json = "{";
-  json += "\"result\":\""    + jsonEscape(state.latest_result)   + "\",";
-  json += "\"log\":\""       + jsonEscape(state.log_message)     + "\",";
-  json += "\"upload\":\""    + jsonEscape(state.upload_status)   + "\",";
-  json += "\"event_url\":\"" + jsonEscape(state.last_event_url)  + "\",";
-  json += "\"diff\":"     + String(state.last_diff) + ",";
-  json += "\"ref_ready\":" + String(state.reference_ready ? "true" : "false");
-  json += "\"busy\":"      + String(state.busy ? "true" : "false") + ",";
-  json += "\"threshold\":" + String(CHANGE_COUNT_THRESHOLD) + ",";
-  json += "\"max_diff\":"  + String(ROI_SIZE * ROI_SIZE);
+  json += "\"result\":\""    + jsonEsc(state.latest_result)                  + "\",";
+  json += "\"log\":\""       + jsonEsc(state.log_message)                    + "\",";
+  json += "\"upload\":\""    + jsonEsc(state.upload_status)                  + "\",";
+  json += "\"event_url\":\"" + jsonEsc(state.last_event_url)                 + "\",";
+  json += "\"diff\":"        + String(state.last_diff)                       + ",";
+  json += "\"ref_ready\":"   + String(state.reference_ready ? "true" : "false") + ",";
+  json += "\"busy\":"        + String(state.busy ? "true" : "false")         + ",";
+  json += "\"threshold\":"   + String(CHANGE_COUNT_THRESHOLD)                + ",";
+  json += "\"max_diff\":"    + String(ROI_SIZE * ROI_SIZE);
   json += "}";
 
   server.sendHeader("Access-Control-Allow-Origin", "*");
@@ -120,13 +120,13 @@ void wifi_and_server_init()
   Serial.println(WiFi.localIP());
   Serial.printf("[WIFI] Open http://%s in your browser\n", WiFi.localIP().toString().c_str());
 
-  server.on("/",          handle_root);
-  server.on("/capture",   handle_capture);
-  server.on("/test",      handle_test);
-  server.on("/ref.jpg",   handle_ref_image);
-  server.on("/test.jpg",  handle_test_image);
-  server.on("/diff.jpg",  handle_diff_image);
-  server.on("/status",    handle_status);
+  server.on("/",         handle_root);
+  server.on("/capture",  handle_capture);
+  server.on("/test",     handle_test);
+  server.on("/ref.jpg",  handle_ref_image);
+  server.on("/test.jpg", handle_test_image);
+  server.on("/diff.jpg", handle_diff_image);
+  server.on("/status",   handle_status);
 
   server.begin();
   Serial.println("[WEB] Server started on port " + String(SERVER_PORT));

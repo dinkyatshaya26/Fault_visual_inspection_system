@@ -19,7 +19,7 @@
 
 // ----- ROI (Region of Interest) -----
 // Centered square crop from the captured frame
-#define ROI_SIZE 120                      // pixels — width and height of square ROI
+#define ROI_SIZE 80                      // pixels — width and height of square ROI
 
 // ----- Algorithm thresholds (tune these for your metal plates) -----
 #define PIXEL_DIFF_THRESHOLD    60        // per-pixel abs diff to count as "changed"

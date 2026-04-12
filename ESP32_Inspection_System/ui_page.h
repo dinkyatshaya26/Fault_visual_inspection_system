@@ -598,8 +598,6 @@ function pollStatus() {
 function refreshImages() {
   const ts = Date.now();
 
-  // Only load ref image if ref endpoint returns image (check via HEAD isn't easy on ESP32)
-  // Use cache-busting query param
   const refImg = new Image();
   refImg.onload = () => {
     if (!refLoaded) { addLog('Reference image loaded'); refLoaded = true; }
@@ -609,23 +607,25 @@ function refreshImages() {
   };
   refImg.src = '/ref.jpg?t=' + ts;
 
-  const testImg = new Image();
-  testImg.onload = () => {
-    if (!testLoaded) { addLog('Test image loaded'); testLoaded = true; }
-    const wrap = document.getElementById('test-wrap');
-    wrap.innerHTML = '';
-    wrap.appendChild(testImg);
-  };
-  testImg.src = '/test.jpg?t=' + ts;
+  if (testLoaded || document.getElementById('verdict').textContent.includes('DEFECT') || document.getElementById('verdict').textContent.includes('PASS')) {
+    const testImg = new Image();
+    testImg.onload = () => {
+      if (!testLoaded) { addLog('Test image loaded'); testLoaded = true; }
+      const wrap = document.getElementById('test-wrap');
+      wrap.innerHTML = '';
+      wrap.appendChild(testImg);
+    };
+    testImg.src = '/test.jpg?t=' + ts;
 
-  const diffImg = new Image();
-  diffImg.onload = () => {
-    if (!diffLoaded) { addLog('Defect highlight image loaded'); diffLoaded = true; }
-    const wrap = document.getElementById('diff-wrap');
-    wrap.innerHTML = '';
-    wrap.appendChild(diffImg);
-  };
-  diffImg.src = '/diff.jpg?t=' + ts;
+    const diffImg = new Image();
+    diffImg.onload = () => {
+      if (!diffLoaded) { addLog('Defect highlight image loaded'); diffLoaded = true; }
+      const wrap = document.getElementById('diff-wrap');
+      wrap.innerHTML = '';
+      wrap.appendChild(diffImg);
+    };
+    diffImg.src = '/diff.jpg?t=' + ts;
+  }
 }
 
 // ---- Action buttons ----
